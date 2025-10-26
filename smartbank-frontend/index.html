@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartBank • Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="shortcut icon"
+      href="./assets/bank-building.png"
+      type="image/x-icon"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast hidden"></div>
+    <main class="auth-wrap">
+      <div class="auth-card">
+        <img
+          id="log-img"
+          src="./assets/login-girl-r.png"
+          alt="Login Illustration"
+        />
+        <!-- <div class="auth-illustration"></div> -->
+        <div class="auth-content">
+          <h1>Welcome back 👋</h1>
+          <p class="muted">Sign in to continue to SmartBank</p>
+          <form id="loginForm" class="form" onsubmit="login(event)">
+            <div class="form-field">
+              <label>User Name</label>
+              <input
+                type="text"
+                id="loginUsername"
+                name="username"
+                placeholder="Enter Your Name"
+                required
+              />
+            </div>
+            <div class="form-field">
+              <label>Password</label>
+              <input
+                type="password"
+                name="password"
+                id="loginPassword"
+                placeholder="••••••••"
+                required
+              />
+            </div>
+            <button class="btn btn-primary w-100" type="submit">Login</button>
+          </form>
+          <p class="muted center mt-2">
+            No account? <a href="register.html">Create one</a>
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      document
+        .getElementById("loginForm")
+        .addEventListener("submit", async (event) => {
+          event.preventDefault();
+
+          const username = document
+            .getElementById("loginUsername")
+            .value.trim();
+          const password = document
+            .getElementById("loginPassword")
+            .value.trim();
+
+          try {
+            const response = await fetch("http://localhost:8080/api/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: new URLSearchParams({ username, password }),
+            });
+
+            if (!response.ok) throw new Error("Login failed");
+
+            const user = await response.json();
+            if (user && user.username) {
+              alert("Login Successful! Welcome " + user.username);
+              localStorage.setItem("username", user.username);
+              window.location.href = "dashboard.html";
+            } else {
+              alert("Invalid username or password");
+            }
+          } catch (error) {
+            alert("Error: " + error.message);
+          }
+        });
+    </script>
+    <!-- <script src="script.js"></script> -->
+  </body>
+</html>

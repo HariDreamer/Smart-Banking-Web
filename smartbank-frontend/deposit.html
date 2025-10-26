@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartBank • Deposit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="shortcut icon"
+      href="./assets/bank-building.png"
+      type="image/x-icon"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast hidden"></div>
+    <div class="layout">
+      <nav class="sidebar">
+        <div class="brand">
+          <div class="logo">₹</div>
+          <div>
+            <h1>SmartBank</h1>
+            <small>Secure • Fast • Simple</small>
+          </div>
+        </div>
+        <ul>
+          <li>
+            <a href="dashboard.html"><span>🏠</span> Dashboard</a>
+          </li>
+          <li>
+            <a href="deposit.html"><span>➕</span> Deposit</a>
+          </li>
+          <li>
+            <a href="withdraw.html"><span>➖</span> Withdraw</a>
+          </li>
+          <li>
+            <a href="transfer.html"><span>🔁</span> Transfer</a>
+          </li>
+          <li>
+            <a href="transactions.html"><span>📜</span> Transactions</a>
+          </li>
+          <li>
+            <a href="help.html"><span>💬</span> Help & Support</a>
+          </li>
+        </ul>
+        <div class="sidebar-footer">
+          <button class="btn btn-outline w-100" onclick="logout()">
+            Logout
+          </button>
+        </div>
+      </nav>
+
+      <section class="content narrow">
+        <div class="card">
+          <div class="card-header">
+            <h3>Deposit Money</h3>
+          </div>
+          <form class="form" onsubmit="deposit(event)">
+            <div class="form-field">
+              <label for="depAccount">Select Account:</label>
+              <select id="depAccount" required>
+                <option value="">-- Select Account --</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label>Amount</label>
+              <input
+                id="depAmount"
+                type="number"
+                step="0.01"
+                min="1"
+                placeholder="Enter amount to deposit"
+                required
+              />
+            </div>
+            <button class="btn btn-primary" onclick="deposits(event)">
+              Deposit
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+    <script>
+      // Base URL for your backend
+      const BASE_URL = "http://localhost:8080/api";
+
+      // Load user accounts when page loads
+      document.addEventListener("DOMContentLoaded", () => {
+        loadUserAccounts();
+      });
+
+      // Function to load accounts into dropdown
+      async function loadUserAccounts() {
+        try {
+          // Get username from localStorage (set during login)
+          const username = localStorage.getItem("username");
+
+          if (!username) {
+            showToast("⚠️ Please login first.", "error");
+            window.location.href = "index.html";
+            return;
+          }
+
+          const response = await fetch(
+            `${BASE_URL}/accounts?username=${username}`
+          );
+          if (!response.ok) throw new Error("Failed to load accounts");
+
+          const accounts = await response.json();
+
+          const select = document.getElementById("depAccount");
+          select.innerHTML = `<option value="">-- Select Account --</option>`;
+
+          // Populate dropdown
+          accounts.forEach((acc) => {
+            const option = document.createElement("option");
+            option.value = acc.accountNumber;
+            option.textContent = `${acc.accountType} (${acc.accountNumber})`;
+            select.appendChild(option);
+          });
+        } catch (err) {
+          console.error("Error loading accounts:", err);
+          showToast("❌ Could not load accounts", "error");
+        }
+      }
+
+      // Deposit Money Function
+      async function deposits(event) {
+        event.preventDefault();
+
+        const accountNumber = document.getElementById("depAccount").value;
+        const amount = document.getElementById("depAmount").value.trim();
+
+        if (!accountNumber || !amount || amount <= 0) {
+          showToast("⚠️ Please enter a valid account and amount.", "error");
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            `${BASE_URL}/deposit?accountNumber=${accountNumber}&amount=${amount}`,
+            { method: "POST" }
+          );
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(errorText || "Deposit failed");
+          }
+
+          const result = await response.json();
+          showToast(
+            `✅ ₹${amount} deposited successfully into ${result.accountNumber}`,
+            "success"
+          );
+
+          // Clear fields after success
+          document.getElementById("depAmount").value = "";
+          document.getElementById("depAccount").selectedIndex = 0;
+        } catch (err) {
+          console.error("Deposit Error:", err);
+          showToast("❌ Deposit failed: " + err.message, "error");
+        }
+      }
+
+      // Reusable toast notification
+      function showToast(message, type = "info") {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.className = `toast ${type}`;
+        toast.classList.remove("hidden");
+
+        setTimeout(() => {
+          toast.classList.add("hidden");
+        }, 3000);
+      }
+
+      // Logout function
+      function logout() {
+        localStorage.removeItem("username");
+        window.location.href = "index.html";
+      }
+    </script>
+    <!-- <script src="script.js"></script> -->
+  </body>
+</html>

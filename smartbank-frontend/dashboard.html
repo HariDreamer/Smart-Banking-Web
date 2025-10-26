@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartBank • Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="shortcut icon"
+      href="./assets/bank-building.png"
+      type="image/x-icon"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast hidden"></div>
+    <div class="layout">
+      <nav class="sidebar">
+        <div class="brand">
+          <div class="logo">₹</div>
+          <div>
+            <h1>SmartBank</h1>
+            <small>Secure • Fast • Simple</small>
+          </div>
+        </div>
+        <ul>
+          <li>
+            <a href="dashboard.html"><span>🏠</span> Dashboard</a>
+          </li>
+          <li>
+            <a href="deposit.html"><span>➕</span> Deposit</a>
+          </li>
+          <li>
+            <a href="withdraw.html"><span>➖</span> Withdraw</a>
+          </li>
+          <li>
+            <a href="transfer.html"><span>🔁</span> Transfer</a>
+          </li>
+          <li>
+            <a href="transactions.html"><span>📜</span> Transactions</a>
+          </li>
+          <li>
+            <a href="help.html"><span>💬</span> Help & Support</a>
+          </li>
+        </ul>
+        <div class="sidebar-footer">
+          <button class="btn btn-outline w-100" onclick="logout()">
+            Logout
+          </button>
+        </div>
+      </nav>
+
+      <section class="content">
+        <header class="topbar">
+          <div class="search">
+            <input
+              id="globalSearch"
+              placeholder="Search accounts or transactions..."
+            />
+          </div>
+          <div class="user-chip">
+            <div class="avatar">H</div>
+            <div>
+              <strong id="userName">User</strong>
+              <small id="userEmail" class="muted">email@example.com</small>
+            </div>
+          </div>
+        </header>
+
+        <div class="grid-3">
+          <div class="card stat">
+            <h3>Total Balance</h3>
+            <div class="stat-value" id="totalBalance">₹0.00</div>
+            <small class="muted" id="accountsCount">0 accounts</small>
+            <!-- <small class="muted"></small> -->
+          </div>
+          <div class="card stat">
+            <h3>Today’s Deposits</h3>
+            <div class="stat-value" id="todayDeposits">₹0.00</div>
+            <small class="muted">Last 24 hours</small>
+          </div>
+          <div class="card stat">
+            <h3>Total Accounts</h3>
+            <div class="stat-value" id="totalaccounts">0</div>
+            <small class="muted">All time</small>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3>Your Accounts</h3>
+              <button class="btn btn-outline" onclick="openCreateAccount()">
+                + New Account
+              </button>
+            </div>
+            <div id="accountsList" class="list"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Transactions</h3>
+              <a href="transactions.html" class="btn btn-link">View all</a>
+            </div>
+            <div id="recentTx" class="list"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Create Account</h3>
+          <button class="icon-btn" onclick="closeModal()">✖</button>
+        </div>
+        <form onsubmit="createAccount(event)" class="form">
+          <div class="form-field">
+            <label>Account Type</label>
+            <select id="accType" required>
+              <option value="SAVINGS">Savings</option>
+              <option value="CURRENT">Current</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Initial Deposit</label>
+            <input
+              type="number"
+              step="0.01"
+              id="accInitial"
+              placeholder="1000"
+              min="0"
+              required
+            />
+          </div>
+          <button class="btn btn-primary">Create</button>
+        </form>
+      </div>
+    </div>
+
+    <script src="dashboard.js"></script>
+  </body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartBank • Help & Support</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="shortcut icon"
+      href="./assets/bank-building.png"
+      type="image/x-icon"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast hidden"></div>
+    <div class="layout">
+      <nav class="sidebar">
+        <div class="brand">
+          <div class="logo">₹</div>
+          <div>
+            <h1>SmartBank</h1>
+            <small>Secure • Fast • Simple</small>
+          </div>
+        </div>
+        <ul>
+          <li>
+            <a href="dashboard.html"><span>🏠</span> Dashboard</a>
+          </li>
+          <li>
+            <a href="deposit.html"><span>➕</span> Deposit</a>
+          </li>
+          <li>
+            <a href="withdraw.html"><span>➖</span> Withdraw</a>
+          </li>
+          <li>
+            <a href="transfer.html"><span>🔁</span> Transfer</a>
+          </li>
+          <li>
+            <a href="transactions.html"><span>📜</span> Transactions</a>
+          </li>
+          <li>
+            <a href="help.html"><span>💬</span> Help & Support</a>
+          </li>
+        </ul>
+        <div class="sidebar-footer">
+          <button class="btn btn-outline w-100" onclick="logout()">
+            Logout
+          </button>
+        </div>
+      </nav>
+
+      <section class="content narrow">
+        <div class="card">
+          <div class="card-header">
+            <h3>Help & Support</h3>
+          </div>
+          <div class="chat-box" id="chatBox">
+            <div class="chat-msg bot">
+              <div class="bubble">
+                Hello! I'm SmartBot. Ask me about deposits, withdrawals,
+                transfers, or account issues.
+              </div>
+            </div>
+          </div>
+          <form class="chat-input" onsubmit="sendChat(event)">
+            <input id="chatText" placeholder="Type your question..." />
+            <button class="btn btn-primary">Send</button>
+          </form>
+        </div>
+      </section>
+    </div>
+    <script>
+      // --- SmartBank Help & Support Chatbot ---
+
+      // Simulate bot typing animation delay
+      function botReplyDelay(message, delay = 800) {
+        const chatBox = document.getElementById("chatBox");
+        const typing = document.createElement("div");
+        typing.className = "chat-msg bot";
+        typing.innerHTML = `<div class="bubble typing">...</div>`;
+        chatBox.appendChild(typing);
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        setTimeout(() => {
+          typing.remove();
+          botReply(message);
+        }, delay);
+      }
+
+      // Display bot message
+      function botReply(message) {
+        const chatBox = document.getElementById("chatBox");
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "chat-msg bot";
+        msgDiv.innerHTML = `<div class="bubble">${message}</div>`;
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      // Display user message
+      function userReply(message) {
+        const chatBox = document.getElementById("chatBox");
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "chat-msg user";
+        msgDiv.innerHTML = `<div class="bubble">${message}</div>`;
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      // Process user question and respond
+      function handleBotResponse(input) {
+        input = input.toLowerCase().trim();
+        let reply = "";
+
+        if (input.includes("hello") || input.includes("hi")) {
+          reply = "Hi there! 👋 How can I assist you today?";
+        } else if (input.includes("deposit")) {
+          reply =
+            "To make a deposit: Go to the 'Deposit' page, enter your account number and amount, then click 'Deposit'. 💰";
+        } else if (input.includes("withdraw")) {
+          reply =
+            "To withdraw money: Visit the 'Withdraw' page, enter your account details and amount, then confirm. 💵";
+        } else if (input.includes("transfer")) {
+          reply =
+            "To transfer funds: Go to the 'Transfer' page, enter the receiver's account number and amount, then click 'Transfer'. 🔁";
+        } else if (input.includes("balance")) {
+          reply =
+            "To check your balance: Go to the Dashboard, your account details and balance will be displayed. 💳";
+        } else if (input.includes("transaction") || input.includes("history")) {
+          reply =
+            "To view your transaction history: Open the 'Transactions' section to see all recent activity. 📜";
+        } else if (
+          input.includes("error") ||
+          input.includes("problem") ||
+          input.includes("not working")
+        ) {
+          reply =
+            "Sorry for the trouble 😔. Try refreshing your page or re-logging in. If the issue continues, please contact support@smartbank.com.";
+        } else if (input.includes("account") && input.includes("create")) {
+          reply =
+            "You can create a new account by contacting your nearest SmartBank branch or visiting our official website. 🏦";
+        } else if (input.includes("logout")) {
+          reply =
+            "To logout: Click the 'Logout' button at the bottom of the sidebar. 🚪";
+        } else if (input.includes("thanks") || input.includes("thank you")) {
+          reply = "You're most welcome! 😊 Let me know if you need more help.";
+        } else {
+          reply =
+            "I'm not sure I understand 🤔. Please try rephrasing your question, or contact support@smartbank.com for detailed help.";
+        }
+
+        botReplyDelay(reply);
+      }
+
+      // Handle chat form submission
+      function sendChat(event) {
+        event.preventDefault();
+        const input = document.getElementById("chatText");
+        const message = input.value.trim();
+
+        if (message === "") return;
+
+        userReply(message);
+        input.value = "";
+        handleBotResponse(message);
+      }
+
+      // Logout
+      function logout() {
+        localStorage.removeItem("username");
+        window.location.href = "login.html";
+      }
+    </script>
+    <!-- <script src="script.js"></script> -->
+  </body>
+</html>

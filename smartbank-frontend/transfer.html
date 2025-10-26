@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartBank • Transfer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="shortcut icon"
+      href="./assets/bank-building.png"
+      type="image/x-icon"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast hidden"></div>
+    <div class="layout">
+      <nav class="sidebar">
+        <div class="brand">
+          <div class="logo">₹</div>
+          <div>
+            <h1>SmartBank</h1>
+            <small>Secure • Fast • Simple</small>
+          </div>
+        </div>
+        <ul>
+          <li>
+            <a href="dashboard.html"><span>🏠</span> Dashboard</a>
+          </li>
+          <li>
+            <a href="deposit.html"><span>➕</span> Deposit</a>
+          </li>
+          <li>
+            <a href="withdraw.html"><span>➖</span> Withdraw</a>
+          </li>
+          <li>
+            <a href="transfer.html"><span>🔁</span> Transfer</a>
+          </li>
+          <li>
+            <a href="transactions.html"><span>📜</span> Transactions</a>
+          </li>
+          <li>
+            <a href="help.html"><span>💬</span> Help & Support</a>
+          </li>
+        </ul>
+        <div class="sidebar-footer">
+          <button class="btn btn-outline w-100" onclick="logout()">
+            Logout
+          </button>
+        </div>
+      </nav>
+
+      <section class="content narrow">
+        <div class="card">
+          <div class="card-header">
+            <h3>Transfer Money</h3>
+          </div>
+          <form class="form" onsubmit="transfer(event)">
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label>From Account</label>
+                <input
+                  type="text"
+                  id="trFrom"
+                  list="fromList"
+                  placeholder="ACC567489"
+                  required
+                />
+                <datalist id="fromList"></datalist>
+              </div>
+              <div class="form-field">
+                <label>To Account</label>
+                <input
+                  type="text"
+                  id="trTo"
+                  list="toList"
+                  placeholder="ACC123456"
+                  required
+                />
+                <datalist id="toList"></datalist>
+              </div>
+            </div>
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label>Amount</label>
+                <input
+                  id="trAmount"
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  placeholder="2500"
+                  required
+                />
+              </div>
+              <div class="form-field">
+                <label>UPI PIN (Mock)</label>
+                <input id="trPin" type="password" placeholder="****" required />
+              </div>
+            </div>
+            <button class="btn btn-primary">Send</button>
+          </form>
+        </div>
+      </section>
+    </div>
+    <script>
+      // script.js
+
+      // Toast notification
+      function showToast(message, success = true) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.className = `toast ${success ? "success" : "error"}`;
+        toast.classList.remove("hidden");
+        setTimeout(() => toast.classList.add("hidden"), 3000);
+      }
+
+      // Load user's accounts for "From" and "To" datalist
+      async function loadAccounts() {
+        try {
+          const username = localStorage.getItem("username");
+          if (!username) {
+            showToast("Please login first", false);
+            return;
+          }
+
+          const response = await fetch(
+            `http://localhost:8080/api/accounts?username=${username}`
+          );
+          if (!response.ok) throw new Error("Failed to fetch accounts");
+
+          const accounts = await response.json();
+
+          const fromDatalist = document.getElementById("fromList");
+          const toDatalist = document.getElementById("toList");
+
+          accounts.forEach((account) => {
+            const option1 = document.createElement("option");
+            option1.value = account.accountNumber;
+            option1.textContent = `${account.accountNumber} - ${
+              account.accountType
+            } (Balance: ₹${account.balance.toFixed(2)})`;
+            fromDatalist.appendChild(option1);
+
+            const option2 = document.createElement("option");
+            option2.value = account.accountNumber;
+            toDatalist.appendChild(option2);
+          });
+        } catch (error) {
+          console.error(error);
+          showToast("Error loading accounts", false);
+        }
+      }
+
+      // Fetch account info by account number
+      async function getAccount(accountNumber) {
+        try {
+          const username = localStorage.getItem("username");
+          const accounts = await fetch(
+            `http://localhost:8080/api/accounts?username=${username}`
+          ).then((res) => res.json());
+          return accounts.find((acc) => acc.accountNumber === accountNumber);
+        } catch {
+          return null;
+        }
+      }
+
+      // Transfer money
+      async function transfer(event) {
+        event.preventDefault();
+
+        const from = document.getElementById("trFrom").value.trim();
+        const to = document.getElementById("trTo").value.trim();
+        const amount = parseFloat(document.getElementById("trAmount").value);
+        const pin = document.getElementById("trPin").value.trim();
+
+        if (!from || !to || amount <= 0 || !pin) {
+          showToast("Please fill all fields correctly", false);
+          return;
+        }
+
+        // Mock UPI PIN validation
+        if (pin !== "1234") {
+          showToast("Invalid UPI PIN", false);
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            `http://localhost:8080/api/transfer?from=${from}&to=${to}&amount=${amount}`,
+            {
+              method: "POST",
+            }
+          );
+
+          if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(errorText || "Transfer failed");
+          }
+
+          const result = await response.text();
+          showToast(result);
+
+          // Update From Account balance in datalist dynamically
+          const updatedAccount = await getAccount(from);
+          if (updatedAccount) {
+            const fromDatalist = document.getElementById("fromList");
+            // Clear previous options
+            fromDatalist.innerHTML = "";
+            const accounts = await fetch(
+              `http://localhost:8080/api/accounts?username=${localStorage.getItem(
+                "username"
+              )}`
+            ).then((res) => res.json());
+            accounts.forEach((account) => {
+              const option = document.createElement("option");
+              option.value = account.accountNumber;
+              option.textContent = `${account.accountNumber} - ${
+                account.accountType
+              } (Balance: ₹${account.balance.toFixed(2)})`;
+              fromDatalist.appendChild(option);
+            });
+          }
+
+          // Reset amount and PIN fields
+          document.getElementById("trAmount").value = "";
+          document.getElementById("trPin").value = "";
+        } catch (error) {
+          console.error(error);
+          showToast(error.message, false);
+        }
+      }
+
+      // Logout
+      function logout() {
+        localStorage.removeItem("username");
+        window.location.href = "login.html";
+      }
+
+      // Initialize
+      window.addEventListener("DOMContentLoaded", loadAccounts);
+    </script>
+    <!-- <script src="script.js"></script> -->
+  </body>
+</html>

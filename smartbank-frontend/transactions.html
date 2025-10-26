@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartBank • Transactions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="shortcut icon"
+      href="./assets/bank-building.png"
+      type="image/x-icon"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast hidden"></div>
+    <div class="layout">
+      <nav class="sidebar">
+        <div class="brand">
+          <div class="logo">₹</div>
+          <div>
+            <h1>SmartBank</h1>
+            <small>Secure • Fast • Simple</small>
+          </div>
+        </div>
+        <ul>
+          <li>
+            <a href="dashboard.html"><span>🏠</span> Dashboard</a>
+          </li>
+          <li>
+            <a href="deposit.html"><span>➕</span> Deposit</a>
+          </li>
+          <li>
+            <a href="withdraw.html"><span>➖</span> Withdraw</a>
+          </li>
+          <li>
+            <a href="transfer.html"><span>🔁</span> Transfer</a>
+          </li>
+          <li>
+            <a href="transactions.html"><span>📜</span> Transactions</a>
+          </li>
+          <li>
+            <a href="help.html"><span>💬</span> Help & Support</a>
+          </li>
+        </ul>
+        <div class="sidebar-footer">
+          <button class="btn btn-outline w-100" onclick="logout()">
+            Logout
+          </button>
+        </div>
+      </nav>
+
+      <section class="content">
+        <div class="card">
+          <div class="card-header">
+            <h3>Transaction History</h3>
+            <div class="filters">
+              <input id="txAccount" placeholder="Account Number" />
+              <select id="txType">
+                <option value="">All</option>
+                <option value="DEPOSIT">Deposit</option>
+                <option value="WITHDRAW">Withdraw</option>
+                <!-- <option value="TRANSFER_IN">Transfer In</option>
+                <option value="TRANSFER_OUT">Transfer Out</option> -->
+              </select>
+              <button class="btn btn-outline" onclick="loadTransactions()">
+                Filter
+              </button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="txTable">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>From-Acc-Num</th>
+                  <th>From-Holder</th>
+                  <th>To-Acc-Num</th>
+                  <th>To-Holder</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script>
+      // Toast notification
+      function showToast(message, success = true) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.className = `toast ${success ? "success" : "error"}`;
+        toast.classList.remove("hidden");
+        setTimeout(() => toast.classList.add("hidden"), 3000);
+      }
+
+      // Fetch and display transactions
+      async function loadTransactions() {
+        try {
+          const username = localStorage.getItem("username"); // Logged-in user
+          const typeFilter = document.getElementById("txType").value;
+
+          if (!username) {
+            showToast("User not logged in!", false);
+            return;
+          }
+
+          const response = await fetch(
+            "http://localhost:8080/api/transactions"
+          );
+          if (!response.ok) throw new Error("Failed to fetch transactions");
+
+          let transactions = await response.json();
+
+          // Show only current user's transactions
+          transactions = transactions.filter(
+            (tx) =>
+              tx.fromAccountHolder === username ||
+              tx.toAccountHolder === username
+          );
+
+          // Apply type filter
+          if (typeFilter) {
+            transactions = transactions.filter((tx) => {
+              if (typeFilter === "TRANSFER_IN") {
+                return (
+                  tx.type === "TRANSFER" && tx.toAccountHolder === username
+                );
+              } else if (typeFilter === "TRANSFER_OUT") {
+                return (
+                  tx.type === "TRANSFER" && tx.fromAccountHolder === username
+                );
+              } else {
+                return tx.type === typeFilter;
+              }
+            });
+          }
+
+          renderTransactions(transactions);
+        } catch (error) {
+          console.error(error);
+          showToast(error.message, false);
+        }
+      }
+
+      // Render transactions in table
+      function renderTransactions(transactions) {
+        const tbody = document.querySelector("#txTable tbody");
+        tbody.innerHTML = "";
+
+        if (transactions.length === 0) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 7;
+          td.style.textAlign = "center";
+          td.textContent = "No transactions found";
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        transactions.forEach((tx) => {
+          const tr = document.createElement("tr");
+
+          const dateTd = document.createElement("td");
+          const date = new Date(tx.timestamp);
+          dateTd.textContent = date.toLocaleString();
+          tr.appendChild(dateTd);
+
+          const typeTd = document.createElement("td");
+          typeTd.textContent = tx.type;
+          tr.appendChild(typeTd);
+
+          const amountTd = document.createElement("td");
+          amountTd.textContent = `₹${tx.amount.toFixed(2)}`;
+          tr.appendChild(amountTd);
+
+          const fromAccTd = document.createElement("td");
+          fromAccTd.textContent = tx.fromAccountNumber || "-";
+          tr.appendChild(fromAccTd);
+
+          const fromHolderTd = document.createElement("td");
+          fromHolderTd.textContent = tx.fromAccountHolder || "-";
+          tr.appendChild(fromHolderTd);
+
+          const toAccTd = document.createElement("td");
+          toAccTd.textContent = tx.toAccountNumber || "-";
+          tr.appendChild(toAccTd);
+
+          const toHolderTd = document.createElement("td");
+          toHolderTd.textContent = tx.toAccountHolder || "-";
+          tr.appendChild(toHolderTd);
+
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Logout
+      function logout() {
+        localStorage.removeItem("username");
+        window.location.href = "login.html";
+      }
+
+      // Initialize
+      window.addEventListener("DOMContentLoaded", () => {
+        loadTransactions();
+      });
+    </script>
+    <!-- <script src="script.js"></script> -->
+  </body>
+</html>
